@@ -80,6 +80,7 @@ struct Torrent: Decodable {
     let eta: Int
     let progress: Double
     let dlspeed: Int
+    let upspeed: Int
     let state: String
 }
 
@@ -190,6 +191,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private var pollTask: Task<Void, Never>?
     private var serverState: ServerState?
     private var pollCount = 0
+    private var activeDL = 0   // torrents qui reçoivent en ce moment
+    private var activeUP = 0   // torrents qui envoient en ce moment
+
+    private var showCounts: Bool {
+        get { UserDefaults.standard.object(forKey: "showCounts") as? Bool ?? true }
+        set { UserDefaults.standard.set(newValue, forKey: "showCounts") }
+    }
 
     private var showETA: Bool {
         get { UserDefaults.standard.object(forKey: "showETA") as? Bool ?? true }
@@ -230,6 +238,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
                 URLQueryItem(name: "filter", value: "downloading"),
                 URLQueryItem(name: "sort", value: "eta"),
             ])
+            // « active » = torrents qui transfèrent des données en ce moment.
+            let active: [Torrent] = try await client.get("api/v2/torrents/info", query: [
+                URLQueryItem(name: "filter", value: "active"),
+            ])
+            activeDL = active.filter { $0.dlspeed > 0 }.count
+            activeUP = active.filter { $0.upspeed > 0 }.count
             // Espace libre et limites : moins souvent (la réponse contient tous les torrents).
             if pollCount % 15 == 0, let md: MainData = try? await client.get("api/v2/sync/maindata",
                                                                           query: [URLQueryItem(name: "rid", value: "0")]) {
@@ -266,11 +280,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             if let color { a[.foregroundColor] = color }
             out.append(NSAttributedString(string: s, attributes: a))
         }
+        // Avec le compteur : « ↓ 3 · 2,4 Mio/s (12,41 Gio) » = 3 torrents en réception.
         add("↓", arrowFont, .systemGreen)
+        if showCounts { add(" \(activeDL) ·") }
         add(" \(Fmt.speed(info.dl_info_speed))")
         if showTotals { add(" (\(Fmt.size(info.dl_info_data)))") }
         add("   ")
         add("↑", arrowFont, .systemBlue)
+        if showCounts { add(" \(activeUP) ·") }
         add(" \(Fmt.speed(info.up_info_speed))")
         if showTotals { add(" (\(Fmt.size(info.up_info_data)))") }
         if showETA, let next = downloads.first(where: { $0.eta >= 0 && $0.eta < 8_640_000 }) {
@@ -287,8 +304,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             m.addItem(.separator())
         }
         if let info = lastInfo {
-            m.addItem(disabled("Réception : \(Fmt.speed(info.dl_info_speed)) (\(Fmt.size(info.dl_info_data)))"))
-            m.addItem(disabled("Émission : \(Fmt.speed(info.up_info_speed)) (\(Fmt.size(info.up_info_data)))"))
+            func actifs(_ n: Int) -> String { n == 0 ? "aucun torrent actif" : n == 1 ? "1 torrent actif" : "\(n) torrents actifs" }
+            m.addItem(disabled("Réception : \(Fmt.speed(info.dl_info_speed)) (\(Fmt.size(info.dl_info_data))) — \(actifs(activeDL))"))
+            m.addItem(disabled("Émission : \(Fmt.speed(info.up_info_speed)) (\(Fmt.size(info.up_info_data))) — \(actifs(activeUP))"))
             m.addItem(.separator())
             if let free = serverState?.free_space_on_disk { m.addItem(disabled("Espace libre : \(Fmt.size(free))")) }
             if let ip = info.last_external_address_v4, !ip.isEmpty { m.addItem(disabled("IP externe : \(ip)")) }
@@ -318,6 +336,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         let eta = action("Afficher l'ETA dans la barre", #selector(toggleETA), "")
         eta.state = showETA ? .on : .off
         m.addItem(eta)
+        let cnt = action("Afficher le nombre de transferts actifs", #selector(toggleCounts), "")
+        cnt.state = showCounts ? .on : .off
+        m.addItem(cnt)
         let tot = action("Afficher les totaux dans la barre", #selector(toggleTotals), "")
         tot.state = showTotals ? .on : .off
         m.addItem(tot)
@@ -348,6 +369,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     @objc private func toggleETA() { showETA.toggle(); render() }
     @objc private func toggleTotals() { showTotals.toggle(); render() }
+    @objc private func toggleCounts() { showCounts.toggle(); render() }
 
     @objc private func toggleLogin() {
         do {

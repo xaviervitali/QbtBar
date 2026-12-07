@@ -4,10 +4,10 @@ Petite app macOS de barre de menus qui affiche la vitesse de transfert d'un serv
 [qBittorrent](https://www.qbittorrent.org/) distant, à la manière de la barre d'état de son interface web.
 
 ```
-↓ 2,4 Mio/s (12,41 Gio)   ↑ 310,2 Kio/s (2,62 Gio)   ⏱ 12 min
+↓ 3 · 2,4 Mio/s (12,41 Gio)   ↑ 5 · 310,2 Kio/s (2,62 Gio)   ⏱ 12 min
 ```
 
-- **↓ / ↑** : vitesse de réception et d'émission, avec entre parenthèses le total de la session.
+- **↓ / ↑** : nombre de torrents en réception / en émission, vitesse, et entre parenthèses le total de la session.
 - **⏱** : temps restant du téléchargement qui finira le premier.
 - Actualisation toutes les 2 secondes.
 
@@ -17,7 +17,7 @@ Un clic ouvre un menu avec :
 - espace libre, IP externe, nœuds DHT, état de la connexion, limites de vitesse alternatives ;
 - les téléchargements en cours (nom, %, ETA, vitesse) ;
 - **Ouvrir qBittorrent dans le navigateur** (⌘O) ;
-- afficher ou masquer l'ETA et les totaux ; ouverture au démarrage.
+- afficher ou masquer le nombre de transferts actifs, l'ETA et les totaux ; ouverture au démarrage.
 
 ## Téléchargement
 

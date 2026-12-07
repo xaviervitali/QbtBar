@@ -123,8 +123,8 @@ final class QbtClient {
         req.httpBody = "username=\(formEncode(cfg.username))&password=\(formEncode(cfg.password))".data(using: .utf8)
         let (data, resp) = try await session.data(for: req)
         let code = (resp as? HTTPURLResponse)?.statusCode ?? 0
-        // Selon la version, qBittorrent répond « Ok. » ou un corps vide ; « Fails. » = refus.
-        guard code == 200, String(data: data, encoding: .utf8)?.hasPrefix("Fails") != true else {
+        // Selon la version, qBittorrent répond 200 « Ok. » ou 204 sans corps ; « Fails. » = refus.
+        guard (200..<300).contains(code), String(data: data, encoding: .utf8)?.hasPrefix("Fails") != true else {
             throw QbtError.loginFailed
         }
         loggedIn = true

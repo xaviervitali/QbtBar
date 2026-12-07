@@ -19,7 +19,22 @@ Un clic ouvre un menu avec :
 - **Ouvrir qBittorrent dans le navigateur** (⌘O) ;
 - afficher ou masquer l'ETA et les totaux ; ouverture au démarrage.
 
-## Installation
+## Téléchargement
+
+**[Télécharger QbtBar pour Mac](https://github.com/xaviervitali/QbtBar/releases/latest/download/QbtBar.zip)** (macOS 13 ou plus récent, Apple Silicon et Intel).
+
+L'app n'est pas notarisée par Apple, donc macOS bloque sa première ouverture. Deux façons de l'installer :
+
+- **En une commande** (rien à autoriser ensuite) :
+
+  ```bash
+  curl -sL https://github.com/xaviervitali/QbtBar/releases/latest/download/QbtBar.zip -o /tmp/QbtBar.zip && ditto -x -k /tmp/QbtBar.zip /Applications && open /Applications/QbtBar.app
+  ```
+
+- **Depuis le navigateur** : décompressez le zip, glissez QbtBar dans Applications et ouvrez-la. macOS refuse :
+  allez dans **Réglages Système → Confidentialité et sécurité**, puis cliquez sur **Ouvrir quand même** en face de QbtBar.
+
+## Compiler depuis les sources
 
 Prérequis : macOS 13 ou plus récent, et les outils en ligne de commande Xcode (`xcode-select --install`).
 
